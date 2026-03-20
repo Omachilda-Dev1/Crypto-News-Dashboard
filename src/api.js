@@ -1,35 +1,30 @@
 // ── API Service Layer ────────────────────────────────────────────────────────
 // Routes through Vite dev proxy (/cg → CoinGecko, /altme → alternative.me)
-// Get a free Demo key at https://www.coingecko.com/en/api/pricing
-// and set VITE_COINGECKO_API_KEY in .env to avoid rate limits.
+// Set VITE_COINGECKO_API_KEY in .env — free Demo key from coingecko.com/en/api/pricing
 
 const CG    = '/cg';
 const ALTME = '/altme';
 const API_KEY = import.meta.env.VITE_COINGECKO_API_KEY ?? '';
 
-function cgUrl(path) {
-  const sep = path.includes('?') ? '&' : '?';
-  return API_KEY ? `${CG}${path}${sep}x_cg_demo_api_key=${API_KEY}` : `${CG}${path}`;
-}
+// CoinGecko Demo keys must be sent as a header, not a query param
+const cgHeaders = API_KEY ? { 'x-cg-demo-api-key': API_KEY } : {};
 
-// ── Cache — 5 minute TTL, returns stale data on rate-limit ──────────────────
+// ── Cache — 5 minute TTL, returns stale data on errors ──────────────────────
 const cache = new Map();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL = 5 * 60 * 1000;
 
 function fromCache(key, allowStale = false) {
   const entry = cache.get(key);
   if (!entry) return null;
-  if (allowStale) return entry.data;           // return even if expired
-  if (Date.now() - entry.ts < CACHE_TTL) return entry.data;
-  return null;
+  if (allowStale) return entry.data;
+  return Date.now() - entry.ts < CACHE_TTL ? entry.data : null;
 }
 function toCache(key, data) {
   cache.set(key, { data, ts: Date.now() });
 }
 
-// ── Fetch: returns cached stale data on 429 instead of throwing ──────────────
-async function apiFetch(url, timeout = 15000) {
-  // Fresh cache hit
+// ── Core fetch with stale-on-error fallback ──────────────────────────────────
+async function apiFetch(url, headers = {}, timeout = 15000) {
   const fresh = fromCache(url);
   if (fresh) return fresh;
 
@@ -37,17 +32,13 @@ async function apiFetch(url, timeout = 15000) {
   const tid = setTimeout(() => controller.abort(), timeout);
 
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal, headers });
     clearTimeout(tid);
 
     if (res.status === 429) {
-      // Return stale cache if available, otherwise throw
       const stale = fromCache(url, true);
-      if (stale) {
-        console.warn('Rate limited — serving cached data for', url);
-        return stale;
-      }
-      throw new Error('Rate limited — please add a free CoinGecko API key in .env');
+      if (stale) { console.warn('Rate limited — serving cached data'); return stale; }
+      throw new Error('Rate limited — try again in a moment');
     }
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -57,42 +48,44 @@ async function apiFetch(url, timeout = 15000) {
     return data;
   } catch (err) {
     clearTimeout(tid);
-    // On any network error, try stale cache before giving up
     const stale = fromCache(url, true);
     if (stale) return stale;
     throw err;
   }
 }
 
+// Shorthand for CoinGecko calls (always includes auth header)
+const cg = (path) => apiFetch(`${CG}${path}`, cgHeaders);
+
 // ── Endpoints ────────────────────────────────────────────────────────────────
 
 export async function fetchMarkets() {
-  const path =
+  const data = await cg(
     '/coins/markets' +
     '?vs_currency=usd' +
     '&order=market_cap_desc' +
     '&per_page=50' +
     '&page=1' +
     '&sparkline=true' +
-    '&price_change_percentage=1h,24h,7d';
-  const data = await apiFetch(cgUrl(path));
+    '&price_change_percentage=1h,24h,7d'
+  );
   return Array.isArray(data) ? data : [];
 }
 
 export async function fetchGlobal() {
-  const data = await apiFetch(cgUrl('/global'));
+  const data = await cg('/global');
   return data?.data ?? null;
 }
 
 export async function fetchTrending() {
-  const data = await apiFetch(cgUrl('/search/trending'));
+  const data = await cg('/search/trending');
   return data?.coins?.map(c => c.item) ?? [];
 }
 
 export async function fetchNews() {
-  const p1 = await apiFetch(cgUrl('/news?page=1'));
-  await new Promise(r => setTimeout(r, 1500));
-  const p2 = await apiFetch(cgUrl('/news?page=2'));
+  const p1 = await cg('/news?page=1');
+  await new Promise(r => setTimeout(r, 1000));
+  const p2 = await cg('/news?page=2');
   return [
     ...(Array.isArray(p1?.data) ? p1.data : []),
     ...(Array.isArray(p2?.data) ? p2.data : []),
