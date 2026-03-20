@@ -1,12 +1,6 @@
 {
   "rewrites": [
-    {
-      "source": "/cg/:path*",
-      "destination": "https://api.coingecko.com/api/v3/:path*"
-    },
-    {
-      "source": "/altme/:path*",
-      "destination": "https://api.alternative.me/:path*"
-    }
+    { "source": "/cg/:path*",    "destination": "/api/cg?path=/:path*" },
+    { "source": "/altme/:path*", "destination": "/api/altme?path=/:path*" }
   ]
 }
