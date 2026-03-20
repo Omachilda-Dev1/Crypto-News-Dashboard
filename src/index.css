@@ -1,56 +1,123 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-navy: #0a0f1e;
-  --color-brand-blue: #2563eb;
-  --color-brand-green: #22c55e;
-  --color-brand-red: #ef4444;
-  
+  --color-g50:  #F9FFFC;
+  --color-g100: #DBFDED;
+  --color-g200: #A0F8D0;
+  --color-g300: #52F3AA;
+  --color-g400: #10EF89;
+  --color-g500: #0DCB67;
+  --color-g600: #0A8F52;
+  --color-g700: #076B3E;
+  --color-g800: #044226;
+  --color-g900: #021E11;
+  --color-g950: #010C07;
+
+  --color-accent:   #0DCB67;
+  --color-accent2:  #10EF89;
+  --color-danger:   #ef4444;
+  --color-warning:  #f59e0b;
+
   --font-space: "Space Mono", monospace;
-  --font-dm: "DM Sans", sans-serif;
+  --font-dm:    "DM Sans", sans-serif;
 }
 
 @layer base {
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
-
   :root {
-    font-family: var(--font-dm);
-    background-color: var(--color-brand-navy);
-    color: white;
+    --bg-page:       #F9FFFC;
+    --bg-card:       #ffffff;
+    --bg-card-alt:   #DBFDED;
+    --bg-surface:    #DBFDED;
+    --bg-nav:        #ffffffee;
+    --border:        #A0F8D0;
+    --border-subtle: #DBFDED;
+    --text-1:        #021E11;
+    --text-2:        #076B3E;
+    --text-3:        #0A8F52;
+    --text-inv:      #F9FFFC;
+    --accent:        #0DCB67;
+    --accent-h:      #0A8F52;
+    --accent-sub:    #A0F8D0;
+    --up:            #0DCB67;
+    --down:          #ef4444;
+    --up-bg:         #A0F8D0;
+    --down-bg:       #fee2e2;
   }
+
+  .dark {
+    --bg-page:       #010C07;
+    --bg-card:       #021E11;
+    --bg-card-alt:   #044226;
+    --bg-surface:    #044226;
+    --bg-nav:        #021E11ee;
+    --border:        #076B3E;
+    --border-subtle: #044226;
+    --text-1:        #F9FFFC;
+    --text-2:        #A0F8D0;
+    --text-3:        #52F3AA;
+    --text-inv:      #010C07;
+    --accent:        #10EF89;
+    --accent-h:      #52F3AA;
+    --accent-sub:    #076B3E;
+    --up:            #10EF89;
+    --down:          #f87171;
+    --up-bg:         #076B3E;
+    --down-bg:       #450a0a;
+  }
+
+  * { box-sizing: border-box; }
 
   body {
     margin: 0;
-    display: flex;
-    place-content: center;
     min-width: 320px;
     min-height: 100vh;
+    overflow-x: hidden;
+    font-family: var(--font-dm);
+    background-color: var(--bg-page);
+    color: var(--text-1);
+    transition: background-color 0.25s, color 0.25s;
   }
 }
 
-@utility animate-pulse-subtle {
-  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+/* ── Utilities ─────────────────────────────────────── */
+@utility animate-fade-in-up {
+  animation: fadeInUp 0.45s ease forwards;
+  opacity: 0;
+}
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+/* ── Keyframes ─────────────────────────────────────── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
 }
 
-/* Custom scrollbar for dark fintech aesthetic */
-::-webkit-scrollbar {
-  width: 8px;
+/* ── Ticker tape ───────────────────────────────────── */
+.ticker-wrap { overflow: hidden; width: 100%; }
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker 60s linear infinite;
 }
+.ticker-track:hover { animation-play-state: paused; }
 
-::-webkit-scrollbar-track {
-  background: var(--color-brand-navy);
-}
+/* ── Sparkline canvas ──────────────────────────────── */
+.sparkline { display: block; }
 
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-brand-blue);
-}
+/* ── Scrollbar ─────────────────────────────────────── */
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-page); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }

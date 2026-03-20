@@ -3,8 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>crypto-news-dashboard</title>
+    <title>LiveCoin — Real-Time Crypto Dashboard</title>
+
+    <!--
+      GOOGLE FONTS
+      We load two fonts here in the HTML <head> so they're available
+      before React even renders. This prevents a "flash of unstyled text".
+      - "Space Mono" → used for all price numbers (monospace = digits align perfectly)
+      - "DM Sans"    → used for all other text (clean, modern sans-serif)
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>
